@@ -1,5 +1,6 @@
 """
 Оркестратор: D → A → B → C → D
+URL сервисов берутся из окружения, по умолчанию localhost
 """
 import os
 import json
@@ -20,7 +21,7 @@ def run_scenario(course_code: str, learner_id: str, case: str = "happy"):
     headers = {"X-Trace-Id": trace_id, "Content-Type": "application/json"}
     trace = [{"traceId": trace_id, "case": case, "startedAt": datetime.now(timezone.utc).isoformat()}]
 
-    # Шаг 1: D → A (GET /courses/{courseCode}/intake)
+    # Шаг 1: D → A
     try:
         start = time.time()
         resp = httpx.get(f"{CATALOG_URL}/courses/{course_code}/intake", headers=headers, timeout=TIMEOUT)
@@ -38,7 +39,7 @@ def run_scenario(course_code: str, learner_id: str, case: str = "happy"):
         trace.append({"step": 1, "from": "D", "to": "A", "error": str(e), "stopped_at": 1})
         return trace
 
-    # Шаг 2: A → B (POST /eligibility-checks)
+    # Шаг 2: A → B
     try:
         start = time.time()
         body_b = {"learnerId": learner_id, "courseId": data_a["courseId"], "cohortId": data_a["cohortId"]}
@@ -61,15 +62,12 @@ def run_scenario(course_code: str, learner_id: str, case: str = "happy"):
         trace.append({"note": "Chain stopped — eligibility DENIED", "stopped_at": 2})
         return trace
 
-    # Шаг 3: B → C (POST /applications)
+    # Шаг 3: B → C
     try:
         start = time.time()
         body_c = {
-            "learnerId": learner_id,
-            "courseId": data_a["courseId"],
-            "cohortId": data_a["cohortId"],
-            "decision": data_b["decision"],
-            "eligibilityId": data_b.get("eligibilityId"),
+            "learnerId": learner_id, "courseId": data_a["courseId"], "cohortId": data_a["cohortId"],
+            "decision": data_b["decision"], "eligibilityId": data_b.get("eligibilityId"),
         }
         resp = httpx.post(f"{APPLICATIONS_URL}/applications", json=body_c, headers=headers, timeout=TIMEOUT)
         duration_ms = int((time.time() - start) * 1000)
@@ -86,7 +84,7 @@ def run_scenario(course_code: str, learner_id: str, case: str = "happy"):
         trace.append({"step": 3, "from": "B", "to": "C", "error": str(e), "stopped_at": 3})
         return trace
 
-    # Шаг 4: C → D (POST /confirmations)
+    # Шаг 4: C → D
     try:
         start = time.time()
         body_d = {"applicationId": data_c["applicationId"], "applicationStatus": data_c["applicationStatus"]}
