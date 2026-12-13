@@ -1,0 +1,64 @@
+version: "3.9"
+services:
+  confirmations:
+    build: ./services/confirmations
+    ports: ["8084:8080"]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  catalog:
+    image: python:3.12-slim
+    ports: ["8081:8080"]
+    command: >
+      bash -c "pip install fastapi uvicorn httpx &&
+      echo 'from fastapi import FastAPI; app=FastAPI()
+@app.get(\"/healthz\")
+def h(): return {\"status\":\"ok\"}
+@app.get(\"/openapi.json\")
+def o(): return app.openapi()
+@app.get(\"/courses/{course_code}/intake\")
+def s(course_code: str): return {\"code\":\"NOT_IMPLEMENTED\"}' > /app/main.py &&
+      uvicorn main:app --host 0.0.0.0 --port 8080"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  eligibility:
+    image: python:3.12-slim
+    ports: ["8082:8080"]
+    command: >
+      bash -c "pip install fastapi uvicorn httpx &&
+      echo 'from fastapi import FastAPI; app=FastAPI()
+@app.get(\"/healthz\")
+def h(): return {\"status\":\"ok\"}
+@app.get(\"/openapi.json\")
+def o(): return app.openapi()
+@app.post(\"/eligibility-checks\")
+def s(): return {\"code\":\"NOT_IMPLEMENTED\"}' > /app/main.py &&
+      uvicorn main:app --host 0.0.0.0 --port 8080"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  applications:
+    image: python:3.12-slim
+    ports: ["8083:8080"]
+    command: >
+      bash -c "pip install fastapi uvicorn httpx &&
+      echo 'from fastapi import FastAPI; app=FastAPI()
+@app.get(\"/healthz\")
+def h(): return {\"status\":\"ok\"}
+@app.get(\"/openapi.json\")
+def o(): return app.openapi()
+@app.post(\"/applications\")
+def s(): return {\"code\":\"NOT_IMPLEMENTED\"}' > /app/main.py &&
+      uvicorn main:app --host 0.0.0.0 --port 8080"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
